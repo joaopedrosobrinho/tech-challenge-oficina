@@ -1,0 +1,18 @@
+logging:
+  structured:
+    format:
+      console: logstash
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://tempo.monitoring:4318/v1/traces}
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+    tags:
+      application: oficina
+      environment: ${DEPLOY_ENV:homologacao}

@@ -1,6 +1,25 @@
 # Tech Challenge Oficina Mecânica
 
-API REST para gerenciar clientes, veículos, serviços, peças e o ciclo de vida de ordens de serviço. A segunda fase acrescenta arquitetura hexagonal, aprovação externa de orçamento, notificações de status e infraestrutura reproduzível com Kubernetes, Terraform e GitHub Actions.
+API REST para gerenciar clientes, veículos, serviços, peças e o ciclo de vida de ordens de serviço. A fase 3 acrescenta autenticação serverless por CPF, API Gateway, infraestrutura AWS, quatro unidades de repositório com CI/CD e observabilidade.
+
+## Entrega da fase 3
+
+Branch: `tech-challenge-oficina-fase-3`. Código preparado para AWS; deploys ativos, publicação dos quatro repositórios, vídeo e confirmação de acesso do avaliador dependem da configuração das contas. Nenhum link fictício é apresentado como implantação concluída.
+
+- [Comece aqui: o que configurar e o que me passar](docs/fase3/GUIA-PUBLICACAO.md).
+- [Arquitetura, sequência de autenticação/OS e modelo ER](docs/fase3/ARQUITETURA.md).
+- [RFCs e ADRs](docs/fase3/DECISOES.md).
+- [Operação, testes, carga e recuperação](docs/fase3/OPERACAO.md).
+- [Roteiro do vídeo de até 15 minutos](docs/fase3/ROTEIRO-VIDEO.md).
+- [Matriz dos requisitos e evidências](docs/fase3/CHECKLIST.md).
+
+O cliente autentica em `POST /auth/cpf` no gateway, recebe JWT de 15 minutos e usa `/api/cliente/ordens-servico`. O token só permite acesso às próprias ordens; cadastros e operação administrativa continuam protegidos por perfil ADMIN. Cliente inativo é recusado. Lambdas de autenticação/autorização/notificações e infraestrutura são exportadas para repositórios independentes; este repositório continua sendo a aplicação principal.
+
+Na cópia de preparação, `python scripts/export-fase3-repos.py` gera as quatro árvores em `output/repos` sem copiar `.env`, estados ou senhas. Os READMEs exportados orientam o deploy de cada componente. O workflow da aplicação é `.github/workflows/cloud.yml`: testes com PostgreSQL, imagem ECR imutável e rollout EKS por OIDC. As branches `homologacao` e `producao` acionam deploy automático após configuração.
+
+Swagger local: `http://localhost:8080/swagger-ui.html`. Swagger cloud: `API_URL/swagger-ui.html`, onde `API_URL` será o output real do repositório Lambda. O contrato atualizado está em [docs/openapi.json](docs/openapi.json).
+
+As instruções locais das fases anteriores abaixo continuam disponíveis para desenvolvimento; o ambiente Kind não substitui a implantação AWS exigida na fase 3.
 
 ## Funcionalidades das fases 1 e 2
 

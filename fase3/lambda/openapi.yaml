@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: Oficina - autenticacao serverless
+  version: 3.0.0
+  description: Substitua a URL de servidor pelo output api_url do Terraform.
+servers:
+  - url: /
+paths:
+  /auth/cpf:
+    post:
+      summary: Autenticar cliente ativo por CPF
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cpf]
+              properties:
+                cpf: {type: string, example: '52998224725'}
+      responses:
+        '200':
+          description: JWT de cliente válido por 15 minutos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in]
+                properties:
+                  access_token: {type: string}
+                  token_type: {type: string, enum: [Bearer]}
+                  expires_in: {type: integer, example: 900}
+        '400': {description: CPF ou JSON inválido}
+        '401': {description: Cliente não autorizado}
+        '429': {description: Limite de requisições do gateway excedido}
+        '503': {description: Serviço de autenticação indisponível}

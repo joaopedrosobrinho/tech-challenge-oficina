@@ -27,6 +27,9 @@ public class Cliente {
     private String email;
 
     @Builder.Default
+    private Boolean ativo = true;
+
+    @Builder.Default
 
     private List<Veiculo> veiculos = new ArrayList<>();
 

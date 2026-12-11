@@ -47,6 +47,7 @@ oficina:
     enabled: ${NOTIFICACOES_ENABLED:false}
     remetente: ${SMTP_FROM:oficina@example.com}
   security:
+    cliente-secret: ${CLIENTE_JWT_SECRET:}
     integracao-token: ${INTEGRATION_TOKEN:}
     admin:
       email: ${ADMIN_EMAIL:admin@oficina.com}
@@ -62,7 +63,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never

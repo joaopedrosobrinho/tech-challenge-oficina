@@ -1,0 +1,54 @@
+grafana:
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 5Gi
+  admin:
+    existingSecret: grafana-admin
+    userKey: username
+    passwordKey: password
+  defaultDashboardsEnabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki-gateway.monitoring
+      access: proxy
+      jsonData:
+        derivedFields:
+          - name: TraceID
+            matcherRegex: '"traceId"\s*:\s*"(\w+)"'
+            datasourceUid: tempo
+            url: '${__value.raw}'
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      url: http://tempo.monitoring:3100
+      access: proxy
+prometheus:
+  prometheusSpec:
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 10Gi}
+    retention: 7d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits: {memory: 1Gi}
+alertmanager:
+  enabled: true
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false

@@ -47,8 +47,11 @@ build/
 *.tfstate.*
 *.tfplan
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 infra/cluster/kubeconfig
 k8s/*-secret.yaml
 __pycache__/
 *.pyc
+fase3/**/dist/
+output/

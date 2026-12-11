@@ -13,7 +13,7 @@ FROM gcr.io/distroless/java21-debian12:nonroot AS runtime
 
 WORKDIR /app
 
-LABEL org.opencontainers.image.title="Tech Challenge Oficina - Fase 2"
+LABEL org.opencontainers.image.title="Tech Challenge Oficina - Fase 3"
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=25"
 
 COPY --from=build --chown=65532:65532 /workspace/target/*.jar app.jar

@@ -1,0 +1,60 @@
+name: Fase 3 - lambda
+on:
+  pull_request:
+  push:
+    branches: [homologacao, producao]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: lambda-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: 1.13.3, terraform_wrapper: false}
+      - run: python -m unittest discover -s . -v
+      - run: python package.py
+      - run: terraform -chdir=infra fmt -check
+      - run: terraform -chdir=infra init -backend=false -input=false
+      - run: terraform -chdir=infra validate
+  deploy:
+    needs: validate
+    if: github.event_name == 'push' && (github.ref_name == 'homologacao' || github.ref_name == 'producao')
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    permissions: {contents: read, id-token: write}
+    env:
+      TFVARS_JSON: ${{ vars.TFVARS_JSON }}
+      STATE_BUCKET: ${{ vars.STATE_BUCKET }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      DEPLOY_ENV: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: 1.13.3, terraform_wrapper: false}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: python package.py
+      - name: Configuracao do ambiente
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          data = json.loads(os.environ['TFVARS_JSON'])
+          data['environment'] = os.environ['DEPLOY_ENV']
+          data['region'] = os.environ['AWS_REGION']
+          pathlib.Path('infra/ci.auto.tfvars.json').write_text(json.dumps(data))
+          PY
+      - name: Plan e deploy automatico
+        run: |
+          terraform -chdir=infra init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="key=lambda/$DEPLOY_ENV/terraform.tfstate" -backend-config="region=$AWS_REGION" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+          terraform -chdir=infra plan -input=false -out=deploy.tfplan
+          terraform -chdir=infra apply -input=false deploy.tfplan
+          terraform -chdir=infra output -json > outputs.json
+
+      - uses: actions/upload-artifact@v4
+        with: {name: outputs-lambda, path: outputs.json}

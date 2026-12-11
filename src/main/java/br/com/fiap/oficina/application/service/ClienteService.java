@@ -158,6 +158,13 @@ public class ClienteService implements br.com.fiap.oficina.application.port.out.
                 : valor.replaceAll("\\D", "");
     }
 
+    @Transactional
+    public void alterarStatus(Long id, Boolean ativo) {
+        Cliente cliente = buscarEntidadePorId(id);
+        cliente.setAtivo(java.util.Objects.requireNonNull(ativo));
+        clienteRepository.save(cliente);
+    }
+
     private String normalizarEmail(String email) {
         return email == null
                 ? null

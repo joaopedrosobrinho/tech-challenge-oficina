@@ -1,0 +1,44 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: oficina, namespace: monitoring}
+spec:
+  namespaceSelector:
+    matchNames: [oficina]
+  selector:
+    matchLabels: {app: oficina}
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: oficina, namespace: monitoring}
+spec:
+  groups:
+    - name: oficina
+      rules:
+        - alert: OficinaIndisponivel
+          expr: absent(up{namespace="oficina"}) or max(up{namespace="oficina"}) == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: Nenhuma replica da oficina responde ao monitoramento
+        - alert: FalhaProcessamentoOS
+          expr: sum(increase(http_server_requests_seconds_count{uri=~".*ordens-servico.*",status=~"5.."}[5m])) > 0
+          for: 1m
+          labels: {severity: critical}
+          annotations:
+            summary: Erros de servidor no processamento de ordens de servico
+        - alert: FalhaIntegracao
+          expr: max(oficina_integracoes_falhas) > 0
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: Notificacoes com falha aguardam nova tentativa
+        - alert: LatenciaAlta
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="oficina"}[5m]))) > 2
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: Latencia p95 acima de dois segundos

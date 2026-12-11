@@ -13,6 +13,9 @@
       <basic name="cpfCnpj">
         <column name="cpf_cnpj" nullable="false" length="14" />
       </basic>
+      <basic name="ativo">
+        <column name="ativo" nullable="false" />
+      </basic>
       <basic name="telefone">
         <column nullable="false" length="20" name="telefone" />
       </basic>

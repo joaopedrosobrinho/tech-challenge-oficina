@@ -87,4 +87,12 @@ public class ClienteController {
     public void excluir(@Positive @PathVariable Long id) {
         clienteService.excluir(id);
     }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Ativar ou desativar acesso do cliente")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void alterarStatus(@Positive @PathVariable Long id,
+            @Valid @RequestBody br.com.fiap.oficina.application.dto.cliente.ClienteStatusRequest request) {
+        clienteService.alterarStatus(id, request.ativo());
+    }
 }
