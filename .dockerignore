@@ -5,6 +5,7 @@
 .env
 .env.*
 infra
+fase3
 k8s
 scripts
 docs

@@ -1,0 +1,25 @@
+name: Fase 3 - componentes antes da separacao
+on:
+  pull_request:
+    paths: ['fase3/**', '.github/workflows/fase3-components.yml']
+  push:
+    branches: [tech-challenge-oficina-fase-3]
+    paths: ['fase3/**', '.github/workflows/fase3-components.yml']
+permissions: {contents: read}
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [kubernetes, database, lambda/infra, kubernetes/bootstrap]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: 1.13.3, terraform_wrapper: false}
+      - if: matrix.component == 'lambda/infra'
+        run: |
+          python -m unittest discover -s fase3/lambda -v
+          python fase3/lambda/package.py
+      - run: terraform -chdir=fase3/${{ matrix.component }} fmt -check
+      - run: terraform -chdir=fase3/${{ matrix.component }} init -backend=false -input=false
+      - run: terraform -chdir=fase3/${{ matrix.component }} validate

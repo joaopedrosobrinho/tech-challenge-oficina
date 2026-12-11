@@ -26,6 +26,13 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErroResponse> tratarStatus(org.springframework.web.server.ResponseStatusException exception,
+            HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        return ResponseEntity.status(status).body(criarErro(status, status.getReasonPhrase(), request.getRequestURI(), null));
+    }
+
     @ExceptionHandler(CredenciaisInvalidasException.class)
     public ResponseEntity<ErroResponse> tratarCredenciaisInvalidas(
             CredenciaisInvalidasException exception,

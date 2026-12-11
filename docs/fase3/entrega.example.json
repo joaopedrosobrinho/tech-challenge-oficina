@@ -1,0 +1,14 @@
+{
+  "grupo": "Preencher identificação do grupo",
+  "repositorios": {
+    "app": "",
+    "lambda": "",
+    "kubernetes": "",
+    "database": ""
+  },
+  "documentacoes": [],
+  "deploys": {"homologacao": "", "producao": ""},
+  "video_url": "",
+  "video_duracao_minutos": 0,
+  "acesso_soat_architecture_confirmado": false
+}

@@ -19,6 +19,14 @@ public class SecurityConfig {
     private final SecurityErrorHandler securityErrorHandler;
 
     @Bean
+    org.springframework.boot.web.servlet.FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration() {
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(jwtAuthenticationFilter);
+        // O filtro administrativo pertence apenas à sua SecurityFilterChain.
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
@@ -41,6 +49,7 @@ public class SecurityConfig {
                         autorizacao
                                 .requestMatchers(
                                         "/actuator/health/**",
+                                        "/actuator/prometheus",
                                         "/api/auth/**",
                                         "/api/publico/**",
                                         "/swagger-ui.html",

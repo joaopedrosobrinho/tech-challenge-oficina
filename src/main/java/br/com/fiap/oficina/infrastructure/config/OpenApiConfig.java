@@ -18,6 +18,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI oficinaOpenApi() {
         return new OpenAPI()
+                .addServersItem(new io.swagger.v3.oas.models.servers.Server().url("/"))
                 .components(new Components().addSecuritySchemes(
                         "bearerAuth",
                         new SecurityScheme()
@@ -31,7 +32,7 @@ public class OpenApiConfig {
                 .title("API da Oficina Mecânica")
                 .description("API REST do Tech Challenge FIAP para gestão de clientes, "
                         + "veículos, serviços, peças, estoque e ordens de serviço.")
-                .version("2.0.0")
+                .version("3.0.0")
                 .contact(new Contact().name("Tech Challenge FIAP"))
                 .license(new License().name("Uso acadêmico")));
     }

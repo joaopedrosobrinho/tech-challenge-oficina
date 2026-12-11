@@ -1,0 +1,64 @@
+name: Fase 3 - kubernetes
+on:
+  pull_request:
+  push:
+    branches: [homologacao, producao]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: kubernetes-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: 1.13.3, terraform_wrapper: false}
+
+      - run: terraform -chdir=. fmt -check
+      - run: terraform -chdir=. init -backend=false -input=false
+      - run: terraform -chdir=. validate
+  deploy:
+    needs: validate
+    if: github.event_name == 'push' && (github.ref_name == 'homologacao' || github.ref_name == 'producao')
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    permissions: {contents: read, id-token: write}
+    env:
+      TFVARS_JSON: ${{ vars.TFVARS_JSON }}
+      STATE_BUCKET: ${{ vars.STATE_BUCKET }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      DEPLOY_ENV: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: 1.13.3, terraform_wrapper: false}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Configuracao do ambiente
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          data = json.loads(os.environ['TFVARS_JSON'])
+          data['environment'] = os.environ['DEPLOY_ENV']
+          data['region'] = os.environ['AWS_REGION']
+          pathlib.Path('./ci.auto.tfvars.json').write_text(json.dumps(data))
+          PY
+      - name: Plan e deploy automatico
+        run: |
+          terraform -chdir=. init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="key=kubernetes/$DEPLOY_ENV/terraform.tfstate" -backend-config="region=$AWS_REGION" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+          terraform -chdir=. plan -input=false -out=deploy.tfplan
+          terraform -chdir=. apply -input=false deploy.tfplan
+          terraform -chdir=. output -json > outputs.json
+      - uses: azure/setup-helm@v4
+        with: {version: v3.17.3}
+      - name: Instalar observabilidade e metrics-server
+        run: |
+          aws eks update-kubeconfig --name "oficina-$DEPLOY_ENV"
+          bash install-monitoring.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: outputs-kubernetes, path: outputs.json}
