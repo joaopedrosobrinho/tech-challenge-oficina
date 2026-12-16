@@ -1,6 +1,6 @@
 # Matriz de entrega da fase 3
 
-Esta matriz distingue implementação, teste local e evidência externa. Nenhum recurso AWS foi provisionado nesta preparação.
+Acompanhei as validações locais e as execuções do GitHub Actions separadamente.
 
 | Requisito | Implementação | Evidência / pendência |
 |---|---|---|
@@ -8,8 +8,8 @@ Esta matriz distingue implementação, teste local e evidência externa. Nenhum 
 | Function CPF, consulta de cliente ativo e JWT | `fase3/lambda/auth.py`, V4, `ClienteSecurityConfig` | Testes Python e Java; IAM/TLS RDS reais pendentes |
 | Isolamento por cliente | `/api/cliente/ordens-servico` | Testes de criação, consulta, acesso alheio e token expirado/inativo |
 | Gestão de status do cliente | `PATCH /api/clientes/{id}/status` com ADMIN | Teste de desativação e rejeição do token |
-| Quatro repositórios separados | Exportador e fontes `fase3/{lambda,kubernetes,database}` + app | Árvores locais independentes; criar os quatro remotos |
-| CI/CD nos quatro repositórios | GitHub Actions, Terraform/ECR/EKS e OIDC | YAMLs validados; execução GitHub depende das contas/variables |
+| Quatro repositórios separados | Exportador e fontes `fase3/{lambda,kubernetes,database}` + app | Quatro repositórios publicados no GitHub |
+| CI/CD nos quatro repositórios | GitHub Actions, Terraform/ECR/EKS e OIDC | Testes da aplicação e validação do Kubernetes aprovados. Deploy pendente |
 | Main protegida, PR obrigatório | `configure-github-fase3.py`, regras versionadas | Script preparado; aplicar e comprovar no GitHub |
 | Homologação e produção automáticas | Workflows nas duas branches, environments e states separados | Publicação e prova dos dois ambientes pendentes |
 | Banco gerenciado | RDS PostgreSQL 16 privado/TLS/backups/Multi-AZ produção | Terraform validado; plano/apply/restauração AWS pendentes |
@@ -27,13 +27,9 @@ Esta matriz distingue implementação, teste local e evidência externa. Nenhum 
 | `soat-architecture` nos quatro repos | Script opt-in de convite | Confirmar aceite/acesso; não basta convite pendente |
 | PDF único com links reais | `gerar-entrega-fase3.py` e manifesto | Rascunho revisado; final recusado enquanto faltarem links/confirmação |
 
-## Validação registrada em 10/12/2026
+## Validação de 16/12/2026
 
-- Suíte Java executada localmente com H2 em modo PostgreSQL, migrations V1-V4 e cobertura JaCoCo mínima do domínio. Resultado final em `target/fase3-offline-final.log`.
-- Nove testes unitários Python da autenticação, authorizer e notificações aprovados.
-- Os módulos principais de Kubernetes, RDS e Lambda passaram por `terraform validate` durante a implementação. Alterações finais de bootstrap/acesso EKS e alarmes passaram por `terraform fmt -check`; a validação completa mais recente deve ser repetida no CI antes de aplicar.
-- Quatro charts Helm renderizados com versões fixadas e volumes EBS configurados. Quatorze arquivos YAML (incluindo workflows) passaram por parser com rejeição de chaves duplicadas. Scripts Python passaram por análise sintática; JSONs lidos com sucesso.
-- PDF de rascunho renderizado e inspecionado. Gerador final exige links e confirmação em vez de inventar dados.
-- PostgreSQL real local não foi iniciado: a revisão automática de aprovação ficou indisponível por limite de uso. O CI está configurado para PostgreSQL 16; sua execução e o deploy cloud ainda não ocorreram.
-
-Relatórios em `target/` e exports em `output/` são artefatos locais ignorados pelo Git. O repositório guarda os scripts que os reproduzem. Para declarar entrega completa, substituir cada pendência externa por evidência real e preencher o manifesto do PDF.
+- Executei 175 testes com Java 21 e H2 e nove testes das funções Lambda. Todos passaram. O JaCoCo aprovou a cobertura mínima do domínio.
+- No [CI da aplicação](https://github.com/joaopedrosobrinho/tech-challenge-oficina/actions/runs/48791635529), os 175 testes passaram com PostgreSQL 16.
+- Validei os módulos Terraform do Kubernetes, banco, Lambda e bootstrap. O estado local do bootstrap registra o bucket e os oito papéis IAM.
+- Na [execução do Kubernetes](https://github.com/joaopedrosobrinho/oficina-kubernetes/actions/runs/48799173271), a validação passou. A autenticação parou antes do plano porque AWS_ROLE_ARN recebeu apenas o nome do papel. A confirmação do deploy depende de uma nova execução com o ARN completo.

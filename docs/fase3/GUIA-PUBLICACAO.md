@@ -1,19 +1,19 @@
-# O que falta você fazer e o que me passar
+# Publicação da oficina na AWS
 
-O código está preparado para AWS. Não é necessário enviar senha, access key, token GitHub ou conteúdo de Secrets Manager no chat. Esta preparação não criou infraestrutura paga, repositórios remotos, convites nem vídeo.
+Separei a implantação em quatro repositórios. Primeiro subo o cluster e o banco. Depois publico a aplicação e as funções Lambda, que dependem das migrações do PostgreSQL.
 
 ## 1. Criar e preparar as contas
 
 1. Crie a conta AWS, cadastre pagamento e ative MFA. Use IAM Identity Center/SSO para trabalhar sem usar o usuário root no dia a dia.
 2. Defina a região. O padrão do código é `us-east-1`; pode escolher outra com EKS/RDS/Lambda/SES disponíveis.
 3. Configure um orçamento e alertas de cobrança no AWS Budgets. EKS, NAT, ALB, EC2, RDS e EBS não devem ser presumidos gratuitos. Antes de aplicar, revisar o plano Terraform e a estimativa na calculadora AWS.
-4. Escolha o usuário/organização do GitHub que terá os quatro repositórios. O remoto atual é `joaopedrosobrinho/tech-challenge-oficina`; os novos nomes preparados são `oficina-app`, `oficina-lambda`, `oficina-kubernetes` e `oficina-database`.
+4. Os quatro repositórios estão em `joaopedrosobrinho`. A aplicação continua em `tech-challenge-oficina`.
 5. Instale/configure AWS CLI v2, Terraform 1.13.3, kubectl, Helm 3.17.3, GitHub CLI, Docker, Python e Java 21/Maven. Os comandos de publicação abaixo usam Linux/WSL ou o runner Ubuntu do GitHub Actions.
 6. Faça login localmente: `aws configure sso`, `aws sso login --profile NOME`, `gh auth login`. Defina `AWS_PROFILE` e `AWS_REGION` no terminal. Não cole as credenciais aqui.
 
-**Me passe somente:** dono dos repositórios; região; ID da conta AWS; nome do profile SSO autenticado nesta máquina; e-mail do remetente SES; limite de custo aprovado para a demonstração; se os repositórios serão públicos ou privados. Depois, os ARNs e URLs produzidos pelos comandos abaixo podem ser compartilhados (são identificadores, não senhas).
+Antes do deploy, confira a conta ativa, o orçamento e a região do SES. Mantenha senhas e tokens fora do Git.
 
-Se não souber realizar esses passos, podemos executá-los juntos quando a conta estiver criada. O deploy real precisa de sua aprovação de custo, pois ainda não foi autorizado.
+
 
 ## 2. Exportar e publicar os quatro repositórios
 
@@ -24,24 +24,20 @@ python scripts/export-fase3-repos.py
 ```
 
 O comando gera `output/repos/oficina-{app,lambda,kubernetes,database}`, preserva segredos locais e recusa sobrescrever pastas existentes. Para repetir depois de mudanças, use `--output output/repos-revisao2`.
+A aplicação usa o repositório existente `tech-challenge-oficina`, na branch `tech-challenge-oficina-fase-3`. Para os demais componentes, use `oficina-kubernetes`, `oficina-database` e `oficina-lambda`. Execute o bloco abaixo apenas para repositórios novos.
 
-Para cada pasta exportada (substitua DONO e REPO):
 
 ```bash
 git init -b main
 git add .
 git commit -m "Entrega inicial da fase 3"
 gh repo create DONO/REPO --private --source=. --remote=origin --push
-git switch -c homologacao
-git push -u origin homologacao
-git switch -c producao
-git push -u origin producao
-git switch main
 ```
 
-O commit inicial cria as branches antes da proteção. A partir disso, todo ajuste deve usar branch de trabalho e PR. Os primeiros pushes podem falhar no deploy enquanto faltarem variáveis; não considerar esse estado uma entrega validada. Configure os ambientes antes de promover a próxima mudança.
+Configure as variáveis antes de criar cada branch de ambiente. O primeiro push para `homologacao` ou `producao` pode aplicar o Terraform automaticamente. Crie uma branch por vez seguindo a ordem das seções 4 a 7. Para alterações posteriores use pull requests.
 
-Na raiz do workspace original:
+Depois de criar as branches, execute na raiz do projeto. O segundo comando altera proteções e envia convites ao avaliador.
+
 
 ```bash
 python scripts/configure-github-fase3.py --owner DONO
@@ -68,11 +64,13 @@ Cada environment GitHub (`homologacao`, `producao`) recebe estas **Variables**, 
 | Variável | Valor |
 |---|---|
 | `AWS_REGION` | Região escolhida |
-| `AWS_ROLE_ARN` | Papel OIDC do componente e ambiente, conforme bootstrap |
+| `AWS_ROLE_ARN` | ARN completo do papel OIDC do componente e ambiente, incluindo o prefixo `arn:aws:iam::` e a conta |
 | `STATE_BUCKET` | Bucket do bootstrap, apenas nos três repositórios Terraform |
 | `TFVARS_JSON` | JSON de configuração abaixo, apenas nos repositórios Terraform |
 
 ## 4. Implantar Kubernetes primeiro
+
+Antes do primeiro push, confiro as variáveis pelo GitHub CLI com `python scripts/verificar-ambiente.py homologacao`. Para produção, uso `python scripts/verificar-ambiente.py producao`. Essa consulta não dispara o workflow.
 
 Em `oficina-kubernetes`, `TFVARS_JSON` deve ter:
 
@@ -80,12 +78,12 @@ Em `oficina-kubernetes`, `TFVARS_JSON` deve ter:
 {
   "ci_role_arn": "ARN_DO_PAPEL_KUBERNETES_DESTE_AMBIENTE",
   "app_role_arn": "ARN_DO_PAPEL_APP_DESTE_AMBIENTE",
-  "api_access_cidrs": ["0.0.0.0/0"],
+  "api_access_cidrs": ["CIDR_DE_SAIDA_DO_RUNNER"],
   "kubernetes_version": "1.35"
 }
 ```
 
-O CIDR amplo viabiliza runners hospedados do GitHub com IP dinâmico; o endpoint continua exigindo IAM. Para rede restrita, configure runner com IP fixo e troque pelo CIDR dele. Confirme suporte da versão Kubernetes na região antes do plano.
+Substitua o marcador pelo CIDR autorizado de saída do runner. Se o IP for dinâmico, configure um runner com saída fixa. Confira a versão do Kubernetes na região antes de aplicar.
 
 Abra PR para `homologacao` e faça merge após os checks. O workflow cria VPC, EKS, nós, ECR, ALB interno, EBS CSI e monitoramento. O artefato `outputs-kubernetes` fornece os IDs para as próximas etapas. A instalação também cria namespaces `oficina` e `monitoring`. O papel da aplicação tem acesso somente ao namespace `oficina`.
 
@@ -114,7 +112,7 @@ python scripts/configure-cloud-secrets.py --environment homologacao --admin-emai
 
 O script cria cinco segredos e imprime somente os ARNs. Reexecução preserva valores existentes. Para rotação, altere os segredos no Secrets Manager e faça novo deploy da app; o Job sincroniza as senhas SQL. Rotação da chave JWT de cliente invalida tokens antigos. Chave administrativa gerada tem 48 bytes (HS384); não troque o tamanho sem atualizar o authorizer.
 
-No environment do repositório `oficina-app`, além de região/papel OIDC, configure:
+No environment do repositório `tech-challenge-oficina`, além de região/papel OIDC, configure:
 
 | Variável | Origem |
 |---|---|
@@ -172,12 +170,3 @@ python scripts/gerar-entrega-fase3.py --manifest target/entrega.json
 ```
 
 O gerador recusa uma entrega final com links ausentes ou acesso não confirmado. `--rascunho` permite produzir um documento explicitamente incompleto para revisão. O PDF único vai para `output/pdf/entrega-fase-3.pdf`. Confira visualmente e envie ao Portal do Aluno; não existe submissão automática neste projeto.
-
-## O que me retornar para concluir depois
-
-- Dono/URLs dos quatro repositórios e região/ID de conta AWS.
-- Profile SSO já autenticado; ARNs dos papéis e segredos, outputs dos módulos, sem seus valores secretos.
-- Remetente/destinatário SES verificados e aprovação do orçamento do deploy.
-- URL do vídeo e confirmação de `soat-architecture` com acesso aceito nos quatro repositórios.
-
-Com isso posso executar os deploys autorizados, acompanhar pipelines, corrigir problemas encontrados no ambiente real, registrar evidências e gerar o PDF final com links reais.
