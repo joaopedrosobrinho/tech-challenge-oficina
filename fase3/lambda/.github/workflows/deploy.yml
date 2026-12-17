@@ -20,6 +20,7 @@ jobs:
       - run: terraform -chdir=infra fmt -check
       - run: terraform -chdir=infra init -backend=false -input=false
       - run: terraform -chdir=infra validate
+      - run: terraform -chdir=infra test
   deploy:
     needs: validate
     if: github.event_name == 'push' && (github.ref_name == 'homologacao' || github.ref_name == 'producao')

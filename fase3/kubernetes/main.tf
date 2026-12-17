@@ -20,8 +20,13 @@ variable "app_role_arn" { type = string }
 variable "api_access_cidrs" {
   type        = list(string)
   description = "CIDRs do runner para acesso ao endpoint EKS; autenticação IAM continua obrigatória."
+  validation {
+    condition     = length(var.api_access_cidrs) > 0 && alltrue([for cidr in var.api_access_cidrs : can(cidrnetmask(cidr))])
+    error_message = "Informe pelo menos uma rede IPv4 válida para acesso ao EKS."
+  }
 }
 locals { name = "oficina-${var.environment}" }
+data "aws_caller_identity" "current" {}
 data "aws_availability_zones" "available" { state = "available" }
 resource "aws_vpc" "main" {
   cidr_block           = "10.42.0.0/16"
@@ -92,7 +97,20 @@ resource "aws_eks_cluster" "main" {
   role_arn                  = aws_iam_role.cluster.arn
   version                   = var.kubernetes_version
   enabled_cluster_log_types = ["api", "audit", "authenticator"]
-  access_config { authentication_mode = "API" }
+  access_config {
+    authentication_mode = "API"
+    # O Terraform já cadastra o papel do pipeline em aws_eks_access_entry.ci.
+    bootstrap_cluster_creator_admin_permissions = false
+  }
+  lifecycle {
+    precondition {
+      condition = (
+        var.ci_role_arn == "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/oficina-ci-kubernetes-${var.environment}" &&
+        var.app_role_arn == "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/oficina-ci-app-${var.environment}"
+      )
+      error_message = "Confira ci_role_arn e app_role_arn em TFVARS_JSON. Use os ARNs do bootstrap para a conta e o ambiente atuais."
+    }
+  }
   vpc_config {
     subnet_ids              = aws_subnet.private[*].id
     endpoint_private_access = true
