@@ -1,12 +1,19 @@
 # Tech Challenge Oficina Mecânica
 
-API REST para gerenciar clientes, veículos, serviços, peças e o ciclo de vida de ordens de serviço. A fase 3 acrescenta autenticação serverless por CPF, API Gateway, infraestrutura AWS, quatro unidades de repositório com CI/CD e observabilidade.
+API REST para gerenciar clientes, veículos, serviços, peças e ordens de serviço. Na fase 3, separei a aplicação, o banco, a infraestrutura Kubernetes e as funções Lambda em quatro repositórios com pipelines próprios.
 
 ## Entrega da fase 3
 
-Branch: `tech-challenge-oficina-fase-3`. Código preparado para AWS; deploys ativos, publicação dos quatro repositórios, vídeo e confirmação de acesso do avaliador dependem da configuração das contas. Nenhum link fictício é apresentado como implantação concluída.
+O código da aplicação está na branch `tech-challenge-oficina-fase-3`. Os quatro repositórios estão publicados e o acesso de `soat-architecture` foi confirmado. A implantação na AWS e a gravação do vídeo estão pendentes.
 
-- [Comece aqui: o que configurar e o que me passar](docs/fase3/GUIA-PUBLICACAO.md).
+| Projeto | Responsabilidade |
+|---|---|
+| [Aplicação](https://github.com/joaopedrosobrinho/tech-challenge-oficina/tree/tech-challenge-oficina-fase-3) | API Spring Boot, regras de negócio e migrações |
+| [Kubernetes](https://github.com/joaopedrosobrinho/oficina-kubernetes) | VPC, EKS, ECR, balanceador interno e observabilidade |
+| [Banco](https://github.com/joaopedrosobrinho/oficina-database) | PostgreSQL no RDS, acesso privado e backups |
+| [Lambda](https://github.com/joaopedrosobrinho/oficina-lambda) | Autenticação por CPF, autorização, API Gateway e notificações |
+
+- [Configuração dos ambientes e publicação](docs/fase3/GUIA-PUBLICACAO.md).
 - [Arquitetura, sequência de autenticação/OS e modelo ER](docs/fase3/ARQUITETURA.md).
 - [RFCs e ADRs](docs/fase3/DECISOES.md).
 - [Operação, testes, carga e recuperação](docs/fase3/OPERACAO.md).

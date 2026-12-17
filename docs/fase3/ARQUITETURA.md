@@ -1,6 +1,6 @@
 # Arquitetura da fase 3
 
-Status: implementação preparada e validada localmente; implantação AWS ainda não executada. Os quatro repositórios serão publicados após a criação das contas e configuração dos ambientes.
+Os diagramas mostram a arquitetura planejada para a AWS. Os testes de integração usam PostgreSQL e um cluster Kind descartável no GitHub Actions. A validação em EKS e RDS depende da implantação dos ambientes.
 
 ## Componentes e responsabilidades
 

@@ -6,7 +6,7 @@ Data: 10/12/2026. Decisões implementadas em código, sujeitas à validação do
 
 Problema: cumprir gateway, serverless, Kubernetes e banco gerenciado com quatro pipelines e sem manter servidores manualmente. Proposta: AWS API Gateway, Lambda, EKS, ECR e RDS PostgreSQL. Alternativas: Azure AKS/Functions/PostgreSQL; GCP GKE/Cloud Run/Cloud SQL; manter Kind (não atende deploy em nuvem). AWS mantém IAM, rede e logs serverless na mesma conta. Custo: EKS, NAT, ALB, RDS, EC2 e EBS são cobrados enquanto existentes, mesmo sem tráfego. Não há estimativa monetária inventada; consultar a calculadora com a região e aprovar o orçamento antes de aplicar. Validar primeiro homologação, depois produção em VPC e estado separados.
 
-Critério de aceite: pipelines criam recursos, aplicação responde somente pelo gateway, RDS fica privado e ambiente pode ser reproduzido pelo estado remoto. Pendência externa: conta, identidade SSO, orçamento e primeiro deploy.
+O aceite depende do primeiro deploy. Vou verificar se os pipelines criam os recursos, se a aplicação só responde externamente pelo gateway e se o RDS fica privado. Também vou conferir o estado remoto de cada ambiente.
 
 ## RFC-002 - Autenticação por CPF
 
