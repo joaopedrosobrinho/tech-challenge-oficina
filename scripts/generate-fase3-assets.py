@@ -49,6 +49,7 @@ EXTRA_TESTS
       - run: terraform -chdir=TF_DIR fmt -check
       - run: terraform -chdir=TF_DIR init -backend=false -input=false
       - run: terraform -chdir=TF_DIR validate
+      - run: terraform -chdir=TF_DIR test
   deploy:
     needs: validate
     if: github.event_name == 'push' && (github.ref_name == 'homologacao' || github.ref_name == 'producao')

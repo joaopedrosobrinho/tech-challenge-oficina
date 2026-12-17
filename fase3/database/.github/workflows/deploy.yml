@@ -19,6 +19,7 @@ jobs:
       - run: terraform -chdir=. fmt -check
       - run: terraform -chdir=. init -backend=false -input=false
       - run: terraform -chdir=. validate
+      - run: terraform -chdir=. test
   deploy:
     needs: validate
     if: github.event_name == 'push' && (github.ref_name == 'homologacao' || github.ref_name == 'producao')

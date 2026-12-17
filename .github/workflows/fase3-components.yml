@@ -23,3 +23,5 @@ jobs:
       - run: terraform -chdir=fase3/${{ matrix.component }} fmt -check
       - run: terraform -chdir=fase3/${{ matrix.component }} init -backend=false -input=false
       - run: terraform -chdir=fase3/${{ matrix.component }} validate
+      - if: matrix.component != 'kubernetes/bootstrap'
+        run: terraform -chdir=fase3/${{ matrix.component }} test
